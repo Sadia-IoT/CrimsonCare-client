@@ -4,3 +4,44 @@ export interface HealthResponse {
   database: "connected" | "disconnected";
   timestamp: string;
 }
+
+export interface ApiEnvelope<T> {
+  success: boolean;
+  data: T;
+  message?: string;
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
+  };
+}
+
+export interface District {
+  id: string;
+  name: string;
+}
+
+export interface DonationRequestSummary {
+  _id: string;
+  recipientName: string;
+  recipientDistrict: string;
+  recipientUpazila: string;
+  bloodGroup: string;
+  donationDate: string;
+  donationTime: string;
+  status: "pending" | "inprogress" | "done" | "canceled";
+}
+
+export interface DonationRequestDetail extends DonationRequestSummary {
+  hospitalName: string;
+}
+
+export interface DonorSummary {
+  _id: string;
+  name: string;
+  avatarUrl?: string;
+  bloodGroup: string;
+  district: string;
+  upazila: string;
+}
