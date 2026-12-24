@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { Footer } from "./Footer";
 import { PublicHeader } from "./PublicHeader";
+import { DonationAssistant } from "@/components/chat/DonationAssistant";
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   return (
@@ -13,6 +14,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       </Suspense>
       <main id="main-content">{children}</main>
       <Footer />
+      <DonationAssistant />
     </>
   );
 }

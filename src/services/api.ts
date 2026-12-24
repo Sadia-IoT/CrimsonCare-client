@@ -21,6 +21,26 @@ export async function apiGet<T>(
   path: string,
   options: Pick<RequestInit, "signal"> = {},
 ): Promise<ApiEnvelope<T>> {
+  return apiRequest<T>(path, { method: "GET", ...options });
+}
+
+export async function apiPost<T>(
+  path: string,
+  body: unknown,
+  options: Pick<RequestInit, "signal"> = {},
+): Promise<ApiEnvelope<T>> {
+  return apiRequest<T>(path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    ...options,
+  });
+}
+
+async function apiRequest<T>(
+  path: string,
+  options: Pick<RequestInit, "method" | "headers" | "body" | "signal">,
+): Promise<ApiEnvelope<T>> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     cache: "no-store",
     credentials: "include",
