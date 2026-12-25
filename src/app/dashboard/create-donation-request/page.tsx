@@ -39,7 +39,11 @@ export default function CreateDonationRequestPage() {
         donationTime,
         message,
       });
-      router.push("/dashboard/my-donation-requests");
+      router.push(
+        user?.role === "admin"
+          ? "/dashboard/all-blood-donation-request"
+          : "/dashboard/my-donation-requests",
+      );
     } catch (reason) {
       setError(getApiErrorMessage(reason));
     } finally {
