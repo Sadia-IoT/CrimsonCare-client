@@ -1,0 +1,82 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { apiGet, apiPatch, getApiErrorMessage } from "@/services/api";
+
+interface UserRow {
+  _id: string;
+  name: string;
+  email: string;
+  avatarUrl?: string;
+  image?: string;
+  role: "admin" | "donor" | "volunteer";
+  status: "active" | "blocked";
+}
+
+export default function AllUsersPage() {
+  const [users, setUsers] = useState<UserRow[]>([]);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await apiGet<UserRow[]>(
+        `/users${status ? `?status=${encodeURIComponent(status)}` : ""}`,
+      );
+      setUsers(response.data);
+    } catch (reason) {
+      setError(getApiErrorMessage(reason));
+    } finally {
+      setLoading(false);
+    }
+  }, [status]);
+
+  useEffect(() => {
+    queueMicrotask(() => void load());
+  }, [load]);
+
+  async function changeStatus(user: UserRow) {
+    try {
+      await apiPatch(`/users/${user._id}/status`, { status: user.status === "active" ? "blocked" : "active" });
+      await load();
+    } catch (reason) {
+      setError(getApiErrorMessage(reason));
+    }
+  }
+
+  async function changeRole(user: UserRow, role: "admin" | "volunteer") {
+    try {
+      await apiPatch(`/users/${user._id}/role`, { role });
+      await load();
+    } catch (reason) {
+      setError(getApiErrorMessage(reason));
+    }
+  }
+
+  return (
+    <div className="dashboard-page">
+      <header className="dashboard-page-header"><p className="eyebrow">User management</p><h1>All users</h1></header>
+      <label className="dashboard-filter field"><span>Status</span><select value={status} onChange={(event) => setStatus(event.target.value)}><option value="">All statuses</option><option value="active">Active</option><option value="blocked">Blocked</option></select></label>
+      {error && <p className="form-message form-message-error" role="alert">{error}</p>}
+      {loading ? <p role="status">Loading users…</p> : users.length === 0 ? <div className="dashboard-empty"><p>No users found.</p></div> : (
+        <div className="dashboard-table-wrap">
+          <table className="dashboard-table">
+            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>{users.map((user) => (
+              <tr key={user._id}>
+                <td>{user.name}</td>
+                <td>{user.email}</td>
+                <td>{user.role}</td>
+                <td><span className={`status-badge status-${user.status}`}>{user.status}</span></td>
+                <td><div className="table-actions"><button type="button" onClick={() => void changeStatus(user)}>{user.status === "active" ? "Block" : "Unblock"}</button>{user.role === "donor" && <button type="button" onClick={() => void changeRole(user, "volunteer")}>Make volunteer</button>}<button type="button" onClick={() => void changeRole(user, "admin")}>Make admin</button></div></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

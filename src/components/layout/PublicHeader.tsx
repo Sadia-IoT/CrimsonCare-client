@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { BrandMark } from "./BrandMark";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 const links = [
   { href: "/donation-requests", label: "Requests" },
@@ -17,6 +18,7 @@ export function PublicHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
+  const { user, logout } = useAuth();
 
   return (
     <header className="site-header">
@@ -60,13 +62,32 @@ export function PublicHeader() {
               {label}
             </Link>
           ))}
-          <Link
-            className="button button-small button-primary nav-login"
-            href="/login"
-            onClick={() => setMenuOpen(false)}
-          >
-            Sign in
-          </Link>
+          {user ? (
+            <>
+              <Link
+                className="nav-link"
+                href="/dashboard"
+                onClick={() => setMenuOpen(false)}
+              >
+                Dashboard
+              </Link>
+              <button
+                className="button button-small button-outline nav-login"
+                onClick={() => void logout()}
+                type="button"
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <Link
+              className="button button-small button-primary nav-login"
+              href="/login"
+              onClick={() => setMenuOpen(false)}
+            >
+              Sign in
+            </Link>
+          )}
           <button
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
             className="theme-toggle"
