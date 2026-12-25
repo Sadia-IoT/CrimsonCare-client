@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         (sessionUser.role === "admin" ||
           sessionUser.role === "donor" ||
           sessionUser.role === "volunteer") &&
-        (sessionUser.status === "active" || sessionUser.status === "blocked")
+        sessionUser.status === "active"
       ) {
         setUser({
           id: sessionUser.id,
@@ -69,9 +69,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshSession]);
 
   const logout = useCallback(async () => {
-    await betterAuthClient.signOut();
-    window.localStorage.removeItem("crimsoncare-custom-token");
-    setUser(null);
+    try {
+      await betterAuthClient.signOut();
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   return (
