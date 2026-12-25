@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { apiGet, apiPatch, getApiErrorMessage } from "@/services/api";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 interface RequestEditRow {
   recipientName: string;
@@ -21,6 +22,7 @@ interface RequestEditRow {
 function EditDonationRequestContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { user } = useAuth();
   const [request, setRequest] = useState<RequestEditRow | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,7 +52,7 @@ function EditDonationRequestContent() {
         donationTime: request.donationTime,
         message: request.message,
       });
-      router.push("/dashboard/my-donation-requests");
+      router.push(user?.role === "admin" ? "/dashboard/all-blood-donation-request" : "/dashboard/my-donation-requests");
     } catch (reason) {
       setError(getApiErrorMessage(reason));
     }

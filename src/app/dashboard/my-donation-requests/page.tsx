@@ -21,6 +21,8 @@ interface RequestRow {
 export default function MyDonationRequestsPage() {
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RequestRow | null>(null);
@@ -30,15 +32,16 @@ export default function MyDonationRequestsPage() {
     setError(null);
     try {
       const response = await apiGet<RequestRow[]>(
-        `/donation-requests/mine${status ? `?status=${encodeURIComponent(status)}` : ""}`,
+        `/donation-requests/mine?page=${page}&limit=10${status ? `&status=${encodeURIComponent(status)}` : ""}`,
       );
       setRequests(response.data);
+      setPages(response.pagination?.pages ?? 1);
     } catch (reason) {
       setError(getApiErrorMessage(reason));
     } finally {
       setLoading(false);
     }
-  }, [status]);
+  }, [page, status]);
 
   useEffect(() => {
     queueMicrotask(() => void load());
@@ -71,12 +74,12 @@ export default function MyDonationRequestsPage() {
         <div><p className="eyebrow">Requests</p><h1>My donation requests</h1></div>
         <Link className="button button-primary" href="/dashboard/create-donation-request">Create request</Link>
       </header>
-      <label className="dashboard-filter field"><span>Status</span><select value={status} onChange={(event) => setStatus(event.target.value)}><option value="">All statuses</option><option value="pending">Pending</option><option value="inprogress">In progress</option><option value="done">Done</option><option value="canceled">Canceled</option></select></label>
+      <label className="dashboard-filter field"><span>Status</span><select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">All statuses</option><option value="pending">Pending</option><option value="inprogress">In progress</option><option value="done">Done</option><option value="canceled">Canceled</option></select></label>
       {error && <p className="form-message form-message-error" role="alert">{error}</p>}
       {loading ? <p role="status">Loading requests…</p> : requests.length === 0 ? <div className="dashboard-empty"><p>No donation requests found.</p></div> : (
         <div className="dashboard-table-wrap">
           <table className="dashboard-table">
-            <thead><tr><th>Recipient</th><th>Location</th><th>Date/time</th><th>Blood</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Recipient</th><th>Location</th><th>Date/time</th><th>Blood</th><th>Status</th><th>Assigned donor</th><th>Actions</th></tr></thead>
             <tbody>{requests.map((request) => (
               <tr key={request._id}>
                 <td>{request.recipientName}</td>
@@ -84,6 +87,7 @@ export default function MyDonationRequestsPage() {
                 <td>{new Date(request.donationDate).toLocaleDateString("en-BD")} · {request.donationTime}</td>
                 <td>{request.bloodGroup}</td>
                 <td><span className={`status-badge status-${request.status}`}>{request.status}</span></td>
+                <td>{request.status === "inprogress" ? `${request.donorName ?? "Assigned donor"}${request.donorEmail ? ` · ${request.donorEmail}` : ""}` : "—"}</td>
                 <td>
                   <div className="table-actions">
                     <Link href={`/donation-requests/${request._id}`}>View</Link>
@@ -102,6 +106,7 @@ export default function MyDonationRequestsPage() {
           </table>
         </div>
       )}
+      {!loading && pages > 1 && <nav aria-label="Donation request pages" className="dashboard-actions"><button className="button button-outline" type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button><span>Page {page} of {pages}</span><button className="button button-outline" type="button" disabled={page >= pages} onClick={() => setPage((current) => current + 1)}>Next</button></nav>}
       <Modal open={Boolean(deleteTarget)} title="Delete donation request?" onClose={() => setDeleteTarget(null)}>
         <p>This permanently removes the request.</p>
         <div className="modal-actions"><button className="button button-outline" type="button" onClick={() => setDeleteTarget(null)}>Cancel</button><button className="button button-primary" type="button" onClick={() => void deleteRequest()}>Delete</button></div>

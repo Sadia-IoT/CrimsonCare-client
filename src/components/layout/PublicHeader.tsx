@@ -64,20 +64,27 @@ export function PublicHeader() {
           ))}
           {user ? (
             <>
-              <Link
-                className="nav-link"
-                href="/dashboard"
-                onClick={() => setMenuOpen(false)}
-              >
-                Dashboard
+              <Link className="nav-link" href="/funding" onClick={() => setMenuOpen(false)}>
+                Funding
               </Link>
-              <button
-                className="button button-small button-outline nav-login"
-                onClick={() => void logout()}
-                type="button"
-              >
-                Logout
-              </button>
+              <details className="account-menu">
+                <summary aria-label={`Account menu for ${user.name}`}>
+                  <span className="nav-user-avatar" aria-hidden="true">
+                    {user.image ? (
+                      // The auth provider accepts user supplied remote avatar URLs.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={user.image} alt="" />
+                    ) : (
+                      user.name.trim().charAt(0).toUpperCase()
+                    )}
+                  </span>
+                  <span>{user.name}</span>
+                </summary>
+                <div className="account-menu-panel">
+                  <Link href="/dashboard" onClick={() => setMenuOpen(false)}>Dashboard</Link>
+                  <button type="button" onClick={() => void logout()}>Logout</button>
+                </div>
+              </details>
             </>
           ) : (
             <Link

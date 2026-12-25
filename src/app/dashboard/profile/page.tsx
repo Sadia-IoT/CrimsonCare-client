@@ -63,6 +63,12 @@ export default function ProfilePage() {
         <p className="eyebrow">Profile</p>
         <h1>My profile</h1>
       </header>
+      <div className="profile-avatar-preview">
+        {profile.avatarUrl || profile.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={profile.avatarUrl ?? profile.image} alt={`${profile.name}'s avatar`} />
+        ) : <span aria-label="No profile avatar">{profile.name.trim().charAt(0).toUpperCase()}</span>}
+      </div>
       <form className="dashboard-form" onSubmit={save}>
         <fieldset disabled={!editing}>
           <label className="field">

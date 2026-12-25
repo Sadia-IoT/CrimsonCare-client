@@ -1,11 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { apiGet, getApiErrorMessage } from "@/services/api";
-import type { DonationRequestDetail } from "@/types/api";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { apiPost } from "@/services/api";
+import { Modal } from "@/components/ui/Modal";
+import { apiGet, apiPost, getApiErrorMessage } from "@/services/api";
+
+interface RequestDetail {
+  _id: string;
+  requesterName: string | null;
+  requesterEmail: string | null;
+  recipientName: string;
+  recipientDistrict: string;
+  recipientUpazila: string;
+  hospitalName: string;
+  address: string;
+  bloodGroup: string;
+  donationDate: string;
+  donationTime: string;
+  message: string;
+  status: "pending" | "inprogress" | "done" | "canceled";
+  donorName: string | null;
+  donorEmail: string | null;
+}
 
 function formatDonationDate(value: string): string {
   const date = new Date(value);
@@ -19,32 +37,24 @@ function formatDonationDate(value: string): string {
 }
 
 export function DonationRequestDetails({ id }: { id: string }) {
+  const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const [request, setRequest] = useState<DonationRequestDetail | null>(null);
+  const [request, setRequest] = useState<RequestDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
-
-  async function confirmDonation() {
-    setConfirming(true);
-    setError(null);
-    try {
-      await apiPost(`/donation-requests/${encodeURIComponent(id)}/confirm-donation`, {});
-      setConfirmed(true);
-    } catch (reason) {
-      setError(getApiErrorMessage(reason));
-    } finally {
-      setConfirming(false);
-    }
-  }
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
     const controller = new AbortController();
-    apiGet<DonationRequestDetail>(
-      `/donation-requests/public/${encodeURIComponent(id)}`,
-      { signal: controller.signal },
-    )
+    apiGet<RequestDetail>(`/donation-requests/${encodeURIComponent(id)}`, {
+      signal: controller.signal,
+    })
       .then((response) => setRequest(response.data))
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) setError(getApiErrorMessage(reason));
@@ -52,75 +62,84 @@ export function DonationRequestDetails({ id }: { id: string }) {
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
-
     return () => controller.abort();
-  }, [id]);
+  }, [authLoading, id, router, user]);
+
+  async function confirmDonation() {
+    setConfirming(true);
+    setError(null);
+    try {
+      await apiPost(`/donation-requests/${encodeURIComponent(id)}/confirm-donation`, {});
+      const response = await apiGet<RequestDetail>(`/donation-requests/${encodeURIComponent(id)}`);
+      setRequest(response.data);
+      setConfirmOpen(false);
+    } catch (reason) {
+      setError(getApiErrorMessage(reason));
+    } finally {
+      setConfirming(false);
+    }
+  }
 
   return (
     <div className="page-container page-content">
       <Link className="text-link request-back-link" href="/donation-requests">
         <span aria-hidden="true">←</span> All donation requests
       </Link>
-      {loading && (
-        <div aria-live="polite" className="state-panel">
-          <span className="loading-dot" />
-          <p>Loading request details…</p>
-        </div>
+      {(loading || authLoading) && (
+        <div aria-live="polite" className="state-panel"><span className="loading-dot" /><p>Loading request details…</p></div>
+      )}
+      {!loading && !authLoading && !user && (
+        <div className="state-panel"><p>Sign in to view request details.</p><Link href="/login">Sign in</Link></div>
       )}
       {!loading && error && (
-        <div className="state-panel state-panel-error" role="alert">
-          <p>We couldn’t load this request.</p>
-          <span>{error}</span>
-        </div>
+        <div className="state-panel state-panel-error" role="alert"><p>We couldn’t load this request.</p><span>{error}</span></div>
       )}
       {!loading && !error && request && (
         <article className="request-detail-card">
           <div className="request-detail-heading">
             <div>
-              <p className="eyebrow">Pending community request</p>
+              <p className="eyebrow">Donation request</p>
               <h1>{request.recipientName} needs a donor</h1>
-              <p className="request-location">
-                {request.recipientUpazila}, {request.recipientDistrict}
-              </p>
+              <p className="request-location">{request.recipientUpazila}, {request.recipientDistrict}</p>
             </div>
-            <span className="blood-chip request-detail-blood">
-              {request.bloodGroup}
-            </span>
+            <span className="blood-chip request-detail-blood">{request.bloodGroup}</span>
           </div>
           <dl className="request-detail-list">
-            <div>
-              <dt>Donation date</dt>
-              <dd>{formatDonationDate(request.donationDate)}</dd>
-            </div>
-            <div>
-              <dt>Preferred time</dt>
-              <dd>{request.donationTime}</dd>
-            </div>
-            <div>
-              <dt>Hospital</dt>
-              <dd>{request.hospitalName}</dd>
-            </div>
+            {request.requesterName && <div><dt>Requester</dt><dd>{request.requesterName}{request.requesterEmail ? ` · ${request.requesterEmail}` : ""}</dd></div>}
+            <div><dt>District</dt><dd>{request.recipientDistrict}</dd></div>
+            <div><dt>Upazila</dt><dd>{request.recipientUpazila}</dd></div>
+            <div><dt>Hospital</dt><dd>{request.hospitalName}</dd></div>
+            <div><dt>Address</dt><dd>{request.address}</dd></div>
+            <div><dt>Donation date</dt><dd>{formatDonationDate(request.donationDate)}</dd></div>
+            <div><dt>Preferred time</dt><dd>{request.donationTime}</dd></div>
+            <div><dt>Status</dt><dd><span className={`status-badge status-${request.status}`}>{request.status}</span></dd></div>
+            {request.donorName && <div><dt>Assigned donor</dt><dd>{request.donorName}{request.donorEmail ? ` · ${request.donorEmail}` : ""}</dd></div>}
           </dl>
+          <section className="request-detail-message">
+            <h2>Request message</h2>
+            <p>{request.message}</p>
+          </section>
           <div className="request-detail-response">
-            <p>
-              Exact coordination details are shared through authenticated
-              accounts. Only respond if you are willing and have confirmed
-              your eligibility with a qualified healthcare professional.
-            </p>
-            {confirmed ? (
-              <p className="form-message" role="status">Donation response confirmed. The requester can now coordinate next steps.</p>
-            ) : authLoading ? (
-              <button className="button button-primary" disabled type="button">Checking account…</button>
-            ) : user?.role === "donor" ? (
-              <button className="button button-primary" disabled={confirming} type="button" onClick={() => void confirmDonation()}>
-                {confirming ? "Confirming…" : "Confirm donation"}
-              </button>
-            ) : (
-              <Link className="button button-primary" href="/login">Sign in as a donor</Link>
+            <p>Only respond if you are willing and have confirmed your eligibility with a qualified healthcare professional.</p>
+            {user?.role === "donor" && request.status === "pending" && (
+              <button className="button button-primary" type="button" onClick={() => setConfirmOpen(true)}>Donate</button>
             )}
+            {error && <p className="form-message form-message-error" role="alert">{error}</p>}
           </div>
         </article>
       )}
+      <Modal open={confirmOpen} title="Confirm your donation?" onClose={() => setConfirmOpen(false)}>
+        <p>Your donor details will be shared with the requester so you can coordinate.</p>
+        <dl className="request-detail-list">
+          <div><dt>Donor name</dt><dd>{user?.name}</dd></div>
+          <div><dt>Donor email</dt><dd>{user?.email}</dd></div>
+        </dl>
+        {error && <p className="form-message form-message-error" role="alert">{error}</p>}
+        <div className="modal-actions">
+          <button className="button button-outline" type="button" onClick={() => setConfirmOpen(false)}>Cancel</button>
+          <button className="button button-primary" type="button" disabled={confirming} onClick={() => void confirmDonation()}>{confirming ? "Confirming…" : "Confirm donation"}</button>
+        </div>
+      </Modal>
     </div>
   );
 }

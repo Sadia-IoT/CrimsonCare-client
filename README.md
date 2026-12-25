@@ -33,6 +33,13 @@ Open `http://localhost:3000`. Configure the server URL and contact values in
 
 ## Deployment
 
-Deploy this directory to Vercel. Set `NEXT_PUBLIC_API_BASE_URL`,
-`NEXT_PUBLIC_BETTER_AUTH_URL`, and optional public contact values in the
-Vercel environment. Vercel configuration is in `vercel.json`.
+Deploy this directory (the `client` root) to Vercel. Set
+`NEXT_PUBLIC_API_BASE_URL` to the Render API URL plus `/api`, and
+`NEXT_PUBLIC_BETTER_AUTH_URL` to the Render API URL plus
+`/api/auth/better`. Set `NEXT_PUBLIC_CONTACT_EMAIL` and
+`NEXT_PUBLIC_CONTACT_PHONE` only if those public contact details are ready to
+publish. Vercel configuration is in `vercel.json`.
+
+The server's `CLIENT_ORIGIN` must match the deployed Vercel origin. Better Auth
+secrets belong only in the Render server environment, never in `NEXT_PUBLIC_*`
+variables. Deployment has not been run.

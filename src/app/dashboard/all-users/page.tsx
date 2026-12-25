@@ -64,9 +64,17 @@ export default function AllUsersPage() {
       {loading ? <p role="status">Loading users…</p> : users.length === 0 ? <div className="dashboard-empty"><p>No users found.</p></div> : (
         <div className="dashboard-table-wrap">
           <table className="dashboard-table">
-            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Avatar</th><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>{users.map((user) => (
               <tr key={user._id}>
+                <td>
+                  <span className="nav-user-avatar" aria-label={`${user.name} avatar`}>
+                    {user.avatarUrl || user.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={user.avatarUrl ?? user.image} alt="" />
+                    ) : user.name.trim().charAt(0).toUpperCase()}
+                  </span>
+                </td>
                 <td>{user.name}</td>
                 <td>{user.email}</td>
                 <td>{user.role}</td>
