@@ -1,15 +1,6 @@
 import type { ApiEnvelope } from "@/types/api";
-import {
-  betterAuthClient,
-  LEGACY_TOKEN_KEY,
-} from "@/lib/better-auth-client";
-
-const configuredApiUrl =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
-const normalizedApiUrl = configuredApiUrl.replace(/\/+$/, "");
-const API_BASE_URL = normalizedApiUrl.endsWith("/api")
-  ? normalizedApiUrl
-  : `${normalizedApiUrl}/api`;
+import { betterAuthClient } from "@/lib/better-auth-client";
+import { API_BASE_URL } from "@/utils/config";
 
 export class ApiRequestError extends Error {
   constructor(
@@ -63,8 +54,6 @@ export async function apiDelete<T>(
 
 async function getBearerToken(): Promise<string | null> {
   if (typeof window === "undefined") return null;
-  const legacyToken = window.localStorage.getItem(LEGACY_TOKEN_KEY);
-  if (legacyToken) return legacyToken;
 
   try {
     const result = await betterAuthClient.token();
@@ -92,13 +81,18 @@ async function apiRequest<T>(
       ...(bearerToken ? { authorization: `Bearer ${bearerToken}` } : {}),
     },
   });
-  const body = (await response.json()) as ApiEnvelope<T>;
+  const body = (await response.json().catch(() => null)) as
+    | (ApiEnvelope<T> & { message?: string })
+    | null;
 
   if (!response.ok) {
     throw new ApiRequestError(
-      body.message ?? `The request failed (${response.status}).`,
+      body?.message ?? `The request failed (${response.status}).`,
       response.status,
     );
+  }
+  if (!body) {
+    throw new ApiRequestError("The server returned an unexpected response.", response.status);
   }
 
   return body;

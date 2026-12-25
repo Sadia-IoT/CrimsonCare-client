@@ -15,6 +15,11 @@ export interface ApiEnvelope<T> {
     total: number;
     pages: number;
   };
+  summary?: {
+    totalMinor: number;
+    count: number;
+    currency: string;
+  };
 }
 
 export interface District {
@@ -44,4 +49,14 @@ export interface DonorSummary {
   bloodGroup: string;
   district: string;
   upazila: string;
+}
+
+export type DonationStatus = DonationRequestSummary["status"];
+
+export interface FundingRow {
+  _id: string;
+  userName: string;
+  amountMinor: number;
+  currency: string;
+  fundingDate: string;
 }
