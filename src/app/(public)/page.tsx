@@ -3,6 +3,7 @@ import { BloodDropArtwork } from "@/components/home/BloodDropArtwork";
 import { RequestFeed } from "@/components/home/RequestFeed";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { DonorSearchForm } from "@/components/search/DonorSearchForm";
+import { ContactForm } from "@/components/contact/ContactForm";
 
 const steps = [
   {
@@ -48,10 +49,10 @@ export default function Home() {
             </p>
             <div className="hero-actions">
               <Link className="button button-primary" href="/register">
-                Become a donor <span aria-hidden="true">→</span>
+                Join as a donor <span aria-hidden="true">→</span>
               </Link>
               <Link className="button button-outline" href="/search-donors">
-                Find donors
+                Search donors
               </Link>
             </div>
             <p className="hero-footnote">
@@ -190,16 +191,42 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="home-contact-section">
-        <div className="page-container home-contact-inner">
-          <div>
+      <section className="content-section home-contact-section" id="contact">
+        <div className="page-container home-contact-grid">
+          <div className="home-contact-copy">
             <p className="eyebrow">Need a hand?</p>
             <h2>Questions about using CrimsonCare?</h2>
-            <p>Reach out for help with the platform or share feedback.</p>
+            <p>
+              Reach out for help with the platform or share feedback. Our team
+              reads every message sent through this form.
+            </p>
+            <dl className="home-contact-details">
+              <div>
+                <dt>Contact number</dt>
+                <dd>
+                  {process.env.NEXT_PUBLIC_CONTACT_PHONE?.trim() ||
+                    "Support phone not configured"}
+                </dd>
+              </div>
+              <div>
+                <dt>Email</dt>
+                <dd>
+                  {process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() ||
+                    "Support email not configured"}
+                </dd>
+              </div>
+            </dl>
+            <p className="home-contact-note">
+              CrimsonCare does not provide emergency or medical care. For
+              urgent medical needs, contact local emergency services.
+            </p>
+            <Link className="text-link" href="/contact">
+              Open the full contact page <span aria-hidden="true">→</span>
+            </Link>
           </div>
-          <Link className="button button-outline" href="/contact">
-            Contact our team <span aria-hidden="true">→</span>
-          </Link>
+          <div className="contact-form-panel">
+            <ContactForm />
+          </div>
         </div>
       </section>
 
