@@ -1,35 +1,47 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { apiPost, getApiErrorMessage } from "@/services/api";
 
 interface ContactFormProps {
   compact?: boolean;
 }
 
 export function ContactForm({ compact = false }: ContactFormProps) {
-  const [message, setMessage] = useState("");
-  const contactEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
-  function prepareEmail(event: FormEvent<HTMLFormElement>) {
+  async function submitMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!contactEmail) return;
-
-    const formData = new FormData(event.currentTarget);
-    const subject = String(formData.get("subject") ?? "CrimsonCare enquiry");
-    const body = [
-      `From: ${String(formData.get("name") ?? "")}`,
-      `Reply email: ${String(formData.get("email") ?? "")}`,
-      "",
-      String(formData.get("message") ?? ""),
-    ].join("\n");
-    window.location.href = `mailto:${encodeURIComponent(contactEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setMessage("Your email app should open with this message ready to send.");
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    setSubmitting(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const response = await apiPost<{ _id: string; createdAt: string }>("/contact", {
+        name: String(formData.get("name") ?? ""),
+        email: String(formData.get("email") ?? ""),
+        subject: String(formData.get("subject") ?? ""),
+        message: String(formData.get("message") ?? ""),
+      });
+      form.reset();
+      setSuccess(
+        response.message ??
+          "Thanks — your message has been received by the CrimsonCare team.",
+      );
+    } catch (reason) {
+      setError(getApiErrorMessage(reason));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
     <form
       className={`contact-form${compact ? " contact-form-compact" : ""}`}
-      onSubmit={prepareEmail}
+      onSubmit={submitMessage}
     >
       <label className="field">
         <span>Your name</span>
@@ -51,26 +63,31 @@ export function ContactForm({ compact = false }: ContactFormProps) {
       </label>
       <label className="field">
         <span>How can we help?</span>
-        <textarea maxLength={2000} name="message" required rows={4} />
+        <textarea
+          maxLength={2000}
+          minLength={10}
+          name="message"
+          required
+          rows={4}
+        />
       </label>
-      <button
-        className="button button-primary"
-        disabled={!contactEmail}
-        type="submit"
-      >
-        {contactEmail ? "Open email to send" : "Email contact not configured"}
+      <button className="button button-primary" disabled={submitting} type="submit">
+        {submitting ? "Sending…" : "Send message"}
       </button>
-      {!contactEmail && (
-        <p className="form-message">
-          This environment has no support email configured. Add
-          NEXT_PUBLIC_CONTACT_EMAIL before enabling contact submissions.
+      {error && (
+        <p className="form-message form-message-error" role="alert">
+          {error}
         </p>
       )}
-      {message && (
-        <p aria-live="polite" className="form-message">
-          {message}
+      {success && (
+        <p aria-live="polite" className="form-message form-message-success" role="status">
+          {success}
         </p>
       )}
+      <p className="form-message">
+        Your message is stored securely for the CrimsonCare team. For urgent
+        medical needs, contact local emergency services instead.
+      </p>
     </form>
   );
 }
