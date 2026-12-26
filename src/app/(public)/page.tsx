@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BloodDropArtwork } from "@/components/home/BloodDropArtwork";
+import { HeroDonationEmblem } from "@/components/home/HeroDonationEmblem";
 import { RequestFeed } from "@/components/home/RequestFeed";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { DonorSearchForm } from "@/components/search/DonorSearchForm";
@@ -60,7 +60,7 @@ export default function Home() {
               professional.
             </p>
           </div>
-          <BloodDropArtwork />
+          <HeroDonationEmblem />
         </div>
         <div aria-hidden="true" className="hero-baseline">
           <span />
