@@ -5,7 +5,8 @@ platform that connects donors, volunteers, and families across Bangladesh.
 
 - **Client repository:** `client/` (this directory)
 - **Server repository:** `server/` (Express + MongoDB API)
-- **Live URL:** not deployed yet (see [Deployment](#deployment))
+- **Live URL:** `https://crimson-care-client.vercel.app/` (staging; auto-deployed
+  from `main` on Vercel)
 
 ## Purpose
 
@@ -21,9 +22,11 @@ authorization.
   and donor search (valid Bangladesh district/upazila pairs only; no results
   are shown until the search is submitted).
 - **Home page:** hero with **Join as a donor** (`/register`) and **Search
-  donors** (`/search-donors`), featured "how it works" steps, pending request
-  cards, active-donor search, and a Contact Us section with a working contact
-  form and contact details.
+  donors** (`/search-donors`) plus a calm animated custom blood-drop SVG emblem
+  (soft rose palette that adapts to light/dark mode, with reduced-motion
+  support), featured "how it works" steps, pending request cards, active-donor
+  search, and a Contact Us section with a working contact form and contact
+  details.
 - **Authentication:** Better Auth email/password via the Better Auth client.
   Registration collects name, email, required avatar (uploaded to ImageBB via
   `POST /api/uploads/avatar`), blood group, district, upazila, password, and
@@ -122,26 +125,28 @@ MongoDB URI) in `NEXT_PUBLIC_*` variables or in this repository.
 | `/dashboard/all-blood-donation-request` | Admin/Volunteer | All requests with filter + lifecycle actions |
 | `/dashboard/all-users` | Admin | User status/role management |
 
-## Deployment (Vercel staging)
+## Deployment (Vercel staging - verified)
 
-No Vercel project has been created or verified in this session. Steps for the
-owner:
+Live at `https://crimson-care-client.vercel.app/`, connected to the Render API
+at `https://crimsoncare-server-staging.onrender.com` and the dedicated Atlas
+`crimsoncare-staging` database. No secrets are stored in this repository.
 
-1. Import the `client` repository into Vercel with Root Directory `client`
-   (framework preset: Next.js; `vercel.json` is included).
-2. Add production environment variables for the deployed API:
-   - `NEXT_PUBLIC_API_BASE_URL=https://<render-host>/api`
-   - `NEXT_PUBLIC_BETTER_AUTH_URL=https://<render-host>/api/auth/better`
-   - `NEXT_PUBLIC_CONTACT_PHONE` and `NEXT_PUBLIC_CONTACT_EMAIL` (optional
-     public contact details)
-3. Set the server's `CLIENT_ORIGIN` to the exact Vercel origin
-   (`https://<vercel-host>` with no trailing slash).
-4. Deploy, then verify direct reload of every route (including private
-   dashboard routes while signed in), login/logout, registration with ImageBB
-   avatar upload, funding sandbox, and the chatbot.
-5. Both origins must be HTTPS in production: Better Auth uses `Secure` +
-   `SameSite=None` cookies so the cross-site session works between Vercel and
-   Render.
+1. Import the `CrimsonCare-client` repository root into Vercel (Root Directory
+   blank, framework preset Next.js; `vercel.json` included). Pushing to `main`
+   auto-deploys.
+2. Production environment variables (save each as **Config**, not Secret -
+   Vercel blocks saving `NEXT_PUBLIC_*` names as Secret):
+   - `NEXT_PUBLIC_API_BASE_URL=https://crimsoncare-server-staging.onrender.com`
+   - `NEXT_PUBLIC_BETTER_AUTH_URL=https://crimsoncare-server-staging.onrender.com/api/auth/better`
+   - `NEXT_PUBLIC_CONTACT_EMAIL=sadiasultana42243@gmail.com`
+   - `NEXT_PUBLIC_CONTACT_PHONE=+8801840477585`
+3. Keep the server's `CLIENT_ORIGIN` as the exact Vercel origin
+   (`https://crimson-care-client.vercel.app`, no trailing slash).
+4. Redeploy after env changes and verify direct reload of public and private
+   routes while signed in, registration with ImageBB avatar upload, funding
+   sandbox checkout, and the chatbot.
+5. Both origins are HTTPS: Better Auth uses `Secure` + `SameSite=None` cookies
+   so the cross-site session works between Vercel and Render.
 
 ## Verification
 
@@ -151,6 +156,13 @@ npx tsc --noEmit
 npm run build
 ```
 
-Browser end-to-end checks against a deployed staging environment have not been
-performed in this workspace; provider-dependent flows (ImageBB upload, AI
-answers, SSLCommerz checkout) require owner-configured credentials.
+- All three pass; 19 routes build. Home hero verified visually in light and
+  dark mode locally.
+- Live staging flows verified via the API with a QA donor account: registration
+  with real ImageBB avatar upload, login/logout, JWT-protected API calls,
+  profile update, donor search, donation-request create/public/edit/delete,
+  contact form, funding checkout session creation (SSLCommerz sandbox), donor
+  role restrictions, CORS, and a real AI chatbot answer.
+- Not yet independently confirmed: completing a real SSLCommerz sandbox
+  payment from the browser, and a side-by-side browser pass over admin UI
+  pages (owner promoted the admin account and confirmed the role).
